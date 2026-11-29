@@ -122,7 +122,6 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity);
 /********************************************************************
  gp_New()
  Constructor for graph object.
- Can create two graphs if restricted to no dynamic memory.
  ********************************************************************/
 
 graphP gp_New(void)
@@ -132,6 +131,8 @@ graphP gp_New(void)
     graphPrivateDataP theGraphPrivateData = (graphPrivateDataP)calloc(1, sizeof(graphPrivateDataStruct));
     graphExtensionP *extensionLookupTable = (graphExtensionP *)calloc(MAXNUMSUPPORTEDEXTENSIONS + 1, sizeof(graphExtensionP));
 
+    // If all memory allocations succeeded, then populate the graph with them, then
+    // initialize the virtual function table and clear all graph data members.
     if (theGraph != NULL && functionTable != NULL &&
         theGraphPrivateData != NULL && extensionLookupTable != NULL)
     {
@@ -143,6 +144,9 @@ graphP gp_New(void)
 
         _ClearGraph(theGraph);
     }
+
+    // If any memory allocations failed, then get rid of the memory of any
+    // successful allocations before returning NULL to indicate failure
     else
     {
         if (theGraph != NULL)
@@ -370,24 +374,26 @@ void gp_ResetGraphStorage(graphP theGraph)
 
 void _ResetGraphStorage(graphP theGraph)
 {
+    _InitVertices(theGraph);
+    _InitEdges(theGraph);
+
     theGraph->M = 0;
-    theGraph->embedFlags = 0;
+    sp_ClearStack(theGraph->theStack);
+    sp_ClearStack(theGraph->edgeHoles);
+    theGraph->numEdgeHoles = 0;
 
     theGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED;
     theGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED_DIRECTED;
     theGraph->graphFlags &= ~GRAPHFLAGS_SORTEDBYDFI;
     theGraph->graphFlags &= ~GRAPHFLAGS_LOWPOINTSCOMPUTED;
     theGraph->graphFlags &= ~GRAPHFLAGS_DIRECTEDEDGEDETECTED;
-    _InitVertices(theGraph);
-    _InitEdges(theGraph);
-    _InitIsolatorContext(theGraph);
 
     LCReset(theGraphBicompRootLists(theGraph));
     theGraphLoopEdgeBicompList(theGraph) = NIL;
+
+    theGraph->embedFlags = 0;
+    _InitIsolatorContext(theGraph);
     LCReset(theGraphSortedDFSChildLists(theGraph));
-    sp_ClearStack(theGraph->theStack);
-    sp_ClearStack(theGraph->edgeHoles);
-    theGraph->numEdgeHoles = 0;
 
     gp_NoteModification(theGraph);
 }
@@ -1366,7 +1372,7 @@ int gp_CopyGraph(graphP dstGraph, graphP srcGraph)
     theGraphLoopEdgeBicompList(dstGraph) = theGraphLoopEdgeBicompList(srcGraph);
     LCCopy(theGraphSortedDFSChildLists(dstGraph), theGraphSortedDFSChildLists(srcGraph));
 
-    // Copy the data of the relevant extensions, i.e., only those 
+    // Copy the data of the relevant extensions, i.e., only those
     // extensions of the srcGraph that are in dstGraph.
     // This excludes copying the function table of srcGraph to dstGraph
     // because copying the data only does not extend dstGraph with
