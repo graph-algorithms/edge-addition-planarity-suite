@@ -122,7 +122,6 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity);
 /********************************************************************
  gp_New()
  Constructor for graph object.
- Can create two graphs if restricted to no dynamic memory.
  ********************************************************************/
 
 graphP gp_New(void)
@@ -132,6 +131,8 @@ graphP gp_New(void)
     graphPrivateDataP theGraphPrivateData = (graphPrivateDataP)calloc(1, sizeof(graphPrivateDataStruct));
     graphExtensionP *extensionLookupTable = (graphExtensionP *)calloc(MAXNUMSUPPORTEDEXTENSIONS + 1, sizeof(graphExtensionP));
 
+    // If all memory allocations succeeded, then populate the graph with them, then
+    // initialize the virtual function table and clear all graph data members.
     if (theGraph != NULL && functionTable != NULL &&
         theGraphPrivateData != NULL && extensionLookupTable != NULL)
     {
@@ -143,6 +144,9 @@ graphP gp_New(void)
 
         _ClearGraph(theGraph);
     }
+
+    // If any memory allocations failed, then get rid of the memory of any
+    // successful allocations before returning NULL to indicate failure
     else
     {
         if (theGraph != NULL)
@@ -344,13 +348,6 @@ void _InitVertices(graphP theGraph)
 
     memset(theGraphPVI(theGraph), NIL_CHAR, gp_UpperBoundVertices(theGraph) * sizeof(Planarity_VertexInfo));
     memset(theGraphExtFace(theGraph), NIL_CHAR, gp_UpperBoundVertexStorage(theGraph) * sizeof(extFaceLinkRec));
-
-#ifdef USE_1BASEDARRAYS
-// For 1-based arrays, the memset() initializes the flags correctly
-#else
-    for (int v = gp_LowerBoundVertexStorage(theGraph); v < gp_UpperBoundVertexStorage(theGraph); ++v)
-        gp_InitFlags(theGraph, v);
-#endif
 }
 
 /********************************************************************
@@ -359,13 +356,6 @@ void _InitVertices(graphP theGraph)
 void _InitEdges(graphP theGraph)
 {
     memset(theGraph->E, NIL_CHAR, gp_UpperBoundEdgeStorage(theGraph) * sizeof(edgeRec));
-
-#ifdef USE_1BASEDARRAYS
-#else
-    // When we USE_0BASEDARRAYS, NIL_CHAR is not 0, so the edge flags must be zeroed separately
-    for (int e = gp_LowerBoundEdgeStorage(theGraph); e < gp_UpperBoundEdgeStorage(theGraph); ++e)
-        gp_InitEdgeFlags(theGraph, e);
-#endif
 }
 
 /********************************************************************
@@ -384,24 +374,26 @@ void gp_ResetGraphStorage(graphP theGraph)
 
 void _ResetGraphStorage(graphP theGraph)
 {
+    _InitVertices(theGraph);
+    _InitEdges(theGraph);
+
     theGraph->M = 0;
-    theGraph->embedFlags = 0;
+    sp_ClearStack(theGraph->theStack);
+    sp_ClearStack(theGraph->edgeHoles);
+    theGraph->numEdgeHoles = 0;
 
     theGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED;
     theGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED_DIRECTED;
     theGraph->graphFlags &= ~GRAPHFLAGS_SORTEDBYDFI;
     theGraph->graphFlags &= ~GRAPHFLAGS_LOWPOINTSCOMPUTED;
     theGraph->graphFlags &= ~GRAPHFLAGS_DIRECTEDEDGEDETECTED;
-    _InitVertices(theGraph);
-    _InitEdges(theGraph);
-    _InitIsolatorContext(theGraph);
 
     LCReset(theGraphBicompRootLists(theGraph));
     theGraphLoopEdgeBicompList(theGraph) = NIL;
+
+    theGraph->embedFlags = 0;
+    _InitIsolatorContext(theGraph);
     LCReset(theGraphSortedDFSChildLists(theGraph));
-    sp_ClearStack(theGraph->theStack);
-    sp_ClearStack(theGraph->edgeHoles);
-    theGraph->numEdgeHoles = 0;
 
     gp_NoteModification(theGraph);
 }
@@ -1380,7 +1372,7 @@ int gp_CopyGraph(graphP dstGraph, graphP srcGraph)
     theGraphLoopEdgeBicompList(dstGraph) = theGraphLoopEdgeBicompList(srcGraph);
     LCCopy(theGraphSortedDFSChildLists(dstGraph), theGraphSortedDFSChildLists(srcGraph));
 
-    // Copy the data of the relevant extensions, i.e., only those 
+    // Copy the data of the relevant extensions, i.e., only those
     // extensions of the srcGraph that are in dstGraph.
     // This excludes copying the function table of srcGraph to dstGraph
     // because copying the data only does not extend dstGraph with
@@ -2409,12 +2401,7 @@ int _DeleteEdge(graphP theGraph, int e)
 
     // Clear the two edge records
     // (the bit twiddle (e & ~1) chooses the lesser of e and its twin)
-#ifdef USE_1BASEDARRAYS
     memset(theGraph->E + (e & ~1), NIL_CHAR, sizeof(edgeRec) << 1);
-#else
-    _InitEdgeRec(theGraph, e);
-    _InitEdgeRec(theGraph, gp_GetTwin(theGraph, e));
-#endif
 
     // Now we reduce the number of edges in the data structure
     theGraph->M--;

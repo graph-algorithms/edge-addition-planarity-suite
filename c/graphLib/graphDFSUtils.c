@@ -543,9 +543,12 @@ int _SortVertices(graphP theGraph)
         {
             dstPos = gp_GetIndex(theGraph, v);
 
-            _gp_SwapVertexRec(theGraph, dstPos, theGraph, v);
-            _gp_SwapDFSUtilsVertexInfo(theGraph, dstPos, theGraph, v);
-            _gp_SwapPlanarityVertexInfo(theGraph, dstPos, theGraph, v);
+            if (dstPos != v)
+            {
+                _gp_SwapVertexRec(theGraph, dstPos, theGraph, v);
+                _gp_SwapDFSUtilsVertexInfo(theGraph, dstPos, theGraph, v);
+                _gp_SwapPlanarityVertexInfo(theGraph, dstPos, theGraph, v);
+            }
 
             gp_SetVisited(theGraph, dstPos);
             gp_SetIndex(theGraph, dstPos, srcPos);
@@ -554,10 +557,12 @@ int _SortVertices(graphP theGraph)
         }
     }
 
-    /* Invert the bit that records the sort order of the graph */
-
-    theGraph->graphFlags &= ~GRAPHFLAGS_LOWPOINTSCOMPUTED;
+    // Invert the bit that records the sort order of the graph
     theGraph->graphFlags ^= GRAPHFLAGS_SORTEDBYDFI;
+
+    // Ensure the lowpoint computation flag is off since any lowpoint
+    // computations are no longer valid if the vertex positions change
+    theGraph->graphFlags &= ~GRAPHFLAGS_LOWPOINTSCOMPUTED;
 
     _gp_LogLine("graphDFSUtils.c/_SortVertices() end\n");
 

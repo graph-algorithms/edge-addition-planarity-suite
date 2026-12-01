@@ -10,7 +10,6 @@
             "args": [
                 "-fdiagnostics-color=always",
                 "-DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"-DUSE_0BASEDARRAYS", // Commented out to use faster 1-based array indexing
                 "-fstrict-aliasing",
                 "-pedantic",
                 "-Wall",
@@ -95,7 +94,6 @@
             "command": "gcc.exe",
             "args": [
                 "-O3",
-                //"-DUSE_0BASEDARRAYS", // Commented out to use faster 1-based array indexing
                 "-fstrict-aliasing",
                 "-pedantic",
                 "-Wall",
@@ -179,7 +177,6 @@
                 "-fdiagnostics-color=always",
                 "-fstrict-aliasing",
                 "-DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"-DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "-pedantic",
                 "-Wall",
                 "-Warray-bounds",
@@ -263,7 +260,6 @@
                 "-fstrict-aliasing",
                 "-fsanitize=address",
                 "-DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"-DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "-pedantic",
                 "-Wall",
                 "-Warray-bounds",
@@ -345,7 +341,6 @@
             "args": [
                 "-O3",
                 "-fstrict-aliasing",
-                //"-DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "-pedantic",
                 "-Wall",
                 "-Warray-bounds",
@@ -430,7 +425,6 @@
                 "/EHsc",
                 "/nologo",
                 "/DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"/DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "/Wall",
                 "/WX",
                 "/wd4464", // Ignore warnings about relative paths
@@ -479,7 +473,6 @@
                 "/EHsc",
                 "/nologo",
                 "/DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"/DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "/Wall",
                 "/WX",
                 "/wd4464", // Ignore warnings about relative paths
@@ -524,7 +517,6 @@
             "args": [
                 "/O2", // This is the maximum optimization level available for MSVC cl
                 "/nologo",
-                //"/DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "/Wall",
                 "/WX",
                 "/wd4464", // Ignore warnings about relative paths
@@ -571,7 +563,6 @@
                 "-fansi-escape-codes",
                 "-fstrict-aliasing",
                 "-DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"-DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "-Wall",
                 "-pedantic",
                 "-Warray-bounds",
@@ -656,7 +647,6 @@
                 "-fsanitize=address",
                 "-Wno-deprecated-declarations", // macOS SDK deprecates sprintf; keep the sanitizer task focused on sanitizer findings
                 "-DDEBUG", // Added so that _DEBUG is defined; see appconst.h
-                //"-DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "-Wall",
                 "-pedantic",
                 "-Warray-bounds",
@@ -737,7 +727,6 @@
             "args": [
                 "-O3",
                 "-fstrict-aliasing",
-                //"-DUSE_0BASEDARRAYS", // Commented out to use default of 1-based array indexing
                 "-Wall",
                 "-pedantic",
                 "-Warray-bounds",
