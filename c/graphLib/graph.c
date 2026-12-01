@@ -1215,11 +1215,19 @@ void gp_Free(graphP *pGraph)
 
 /********************************************************************
  gp_CopyAdjacencyLists()
+
  Copies the adjacency lists from the srcGraph to the dstGraph.
  This method intentionally copies only the adjacency lists of the
  first N vertices, so the adjacency lists of virtual vertices are
- excluded (unless the caller temporarily resets the value of N to
- include NV).
+ excluded.
+
+ NOTE: Both srcGraph and especially dstGraph are generally expected
+       to be unprocessed. If the destination graph has been sent
+       to any methods that set attributes not in the base graph's
+       vertex and edge record structures, then these satellite
+       attributes in the destination graph would be out of sync
+       with the adjacency lists being copied over from srcGraph,
+       so this API call will report a failure instead.
 
  Returns OK on success, NOTOK on failures, e.g. if the two graphs
  have different orders N or if the edgeCapacity of dstGraph cannot
@@ -1230,27 +1238,54 @@ int gp_CopyAdjacencyLists(graphP dstGraph, graphP srcGraph)
     int v, e;
 
     if (dstGraph == NULL || srcGraph == NULL)
+    {
+        gp_ErrorMessage("Invalid parameters.");
         return NOTOK;
+    }
 
     if (gp_GetN(dstGraph) != gp_GetN(srcGraph) || gp_GetN(dstGraph) == 0)
+    {
+        gp_ErrorMessage("Source and destination graphs must have the same positive number of vertices.");
         return NOTOK;
+    }
+
+    if ((gp_GetGraphFlags(dstGraph) & GRAPHFLAGS_DFSNUMBERED) ||
+        (gp_GetGraphFlags(dstGraph) & GRAPHFLAGS_DFSNUMBERED_DIRECTED) ||
+        (gp_GetGraphFlags(dstGraph) & GRAPHFLAGS_SORTEDBYDFI) ||
+        (gp_GetGraphFlags(dstGraph) & GRAPHFLAGS_LOWPOINTSCOMPUTED))
+    {
+        gp_ErrorMessage("Destination graph is not in initialized state.");
+        return NOTOK;
+    }
 
     if (gp_EnsureEdgeCapacity(dstGraph, srcGraph->edgeCapacity) != OK)
+    {
+        gp_ErrorMessage("Unable to ensure destination graph has enough edge capacity to hold source graph adjacency lists.");
         return NOTOK;
+    }
 
     // Copy the links that hook each owning vertex to its adjacency list
     for (v = gp_LowerBoundVertices(srcGraph); v < gp_UpperBoundVertices(srcGraph); ++v)
     {
         gp_SetFirstEdge(dstGraph, v, gp_GetFirstEdge(srcGraph, v));
         gp_SetLastEdge(dstGraph, v, gp_GetLastEdge(srcGraph, v));
+        gp_InitFlags(dstGraph, v);
+        gp_SetIndex(dstGraph, v, 0);
     }
 
     // Copy the adjacency links, neighbor values, and edge direction flags
     for (e = gp_LowerBoundEdges(srcGraph); e < gp_UpperBoundEdges(srcGraph); ++e)
     {
+        if (gp_IsVirtualVertex(srcGraph, gp_GetNeighbor(srcGraph, e)))
+        {
+            gp_ErrorMessage("Source graph contains edge incident to a virtual vertex.");
+            return NOTOK;
+        }
+
         gp_SetNeighbor(dstGraph, e, gp_GetNeighbor(srcGraph, e));
         gp_SetNextEdge(dstGraph, e, gp_GetNextEdge(srcGraph, e));
         gp_SetPrevEdge(dstGraph, e, gp_GetPrevEdge(srcGraph, e));
+        gp_InitEdgeFlags(dstGraph, e);
         gp_SetDirection(dstGraph, e, gp_GetDirection(srcGraph, e));
     }
 
@@ -1258,11 +1293,6 @@ int gp_CopyAdjacencyLists(graphP dstGraph, graphP srcGraph)
     dstGraph->M = gp_GetM(srcGraph);
     sp_Copy(dstGraph->edgeHoles, srcGraph->edgeHoles);
     dstGraph->numEdgeHoles = sp_GetCurrentSize(dstGraph->edgeHoles);
-
-    dstGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED;
-    dstGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED_DIRECTED;
-    dstGraph->graphFlags &= ~GRAPHFLAGS_SORTEDBYDFI;
-    dstGraph->graphFlags &= ~GRAPHFLAGS_LOWPOINTSCOMPUTED;
 
     dstGraph->graphFlags &= ~GRAPHFLAGS_DIRECTEDEDGEDETECTED;
     if (gp_GetGraphFlags(srcGraph) & GRAPHFLAGS_DIRECTEDEDGEDETECTED)

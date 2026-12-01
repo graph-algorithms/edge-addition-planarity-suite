@@ -137,7 +137,7 @@ extern "C"
 
      flags: Bits 0-15 reserved for library; bits 16 and higher for apps
             Bit 0: visited, for vertices and virtual vertices
-            Bit 1: marked, 2nd visited flag, for while visiting all
+            Bit 1: marked, 2nd visited flag, for marking some while visiting all
                     Used in K4 homeomorph search algorithm
             Bit 2: Obstruction type VERTEX_TYPE_SET (versus not set, i.e. VERTEX_TYPE_UNKNOWN)
             Bit 3: Obstruction type qualifier RYW (set) versus RXW (clear)
