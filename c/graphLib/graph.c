@@ -475,7 +475,10 @@ void _ResetGraphStorage(graphP theGraph)
 int gp_EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
 {
     if (theGraph == NULL || requiredEdgeCapacity <= 0)
+    {
+        gp_ErrorMessage("Invalid parameters.");
         return NOTOK;
+    }
 
     // Reject a capacity whose stack arithmetic cannot be represented in int
     // (issue #325). Together with the guard in gp_EnsureVertexCapacity(),
@@ -484,7 +487,10 @@ int gp_EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
     // quantities computed from N, and this test covers the ones computed
     // from a stored or requested capacity
     if ((((long long)requiredEdgeCapacity) << 2) + 2 > INT_MAX)
+    {
+        gp_ErrorMessage("Required capacity exceedes maximum supported.");
         return NOTOK;
+    }
 
     if (theGraph->edgeCapacity >= requiredEdgeCapacity)
         return OK;
@@ -505,6 +511,7 @@ int gp_EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
 
 int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
 {
+    edgeRecP newE = NULL;
     stackP newStack = NULL;
     int newEsize = gp_LowerBoundEdgeStorage(theGraph) + (requiredEdgeCapacity << 1);
 
@@ -519,7 +526,10 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
     // arrays larger than the edge array are harmless: a value is reached
     // only through an edge record that is within the edges of the graph.
     if (gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_EDGE, requiredEdgeCapacity, FALSE) != OK)
+    {
+        gp_ErrorMessage("Failed to ensure capacity for edge attributes");
         return NOTOK;
+    }
 
     // Expand theStack. Depth-first search needs 2 integers per edge record
     // (2 edge records per edge), plus 2 to start the DFS on a tree root
@@ -540,7 +550,10 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
         }
 
         if ((newStack = sp_New(newStackSize)) == NULL)
+        {
+            gp_ErrorMessage("Failed to allocate memory.");
             return NOTOK;
+        }
 
         sp_CopyContent(newStack, theGraph->theStack);
         sp_Free(&theGraph->theStack);
@@ -550,6 +563,7 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
     // Expand edgeHoles (at most, every edge is a hole if all edges deleted)
     if ((newStack = sp_New(requiredEdgeCapacity)) == NULL)
     {
+        gp_ErrorMessage("Failed to allocate memory.");
         return NOTOK;
     }
 
@@ -558,10 +572,14 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
     theGraph->edgeHoles = newStack;
     theGraph->numEdgeHoles = sp_GetCurrentSize(theGraph->edgeHoles);
 
-    // Reallocate the edgeRec array to the new size,
-    theGraph->E = (edgeRecP)realloc(theGraph->E, newEsize * sizeof(edgeRec));
-    if (theGraph->E == NULL)
+    // Reallocate the edgeRec array to the new size
+    newE = (edgeRecP)realloc(theGraph->E, newEsize * sizeof(edgeRec));
+    if (newE == NULL)
+    {
+        gp_ErrorMessage("Failed to allocate memory.");
         return NOTOK;
+    }
+    theGraph->E = newE;
 
     // Initialize the new edge records
     for (int e = gp_UpperBoundEdgeStorage(theGraph); e < newEsize; ++e)
