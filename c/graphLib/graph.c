@@ -6,6 +6,7 @@ See the LICENSE.TXT file for licensing information.
 
 #include "graph.h"
 #include "graph.private.h"
+#include "graphAttributes.private.h"
 
 // To enable performing of certain initialization calls for the
 // DFSUtils, Planarity, and Outerplanarity pseudo-extensions.
@@ -86,8 +87,8 @@ int _DeleteEdge(graphP theGraph, int e);
  Private functions.
  ********************************************************************/
 
-void _InitVertices(graphP theGraph);
-void _InitEdges(graphP theGraph);
+int _InitVertices(graphP theGraph);
+int _InitEdges(graphP theGraph);
 
 void _ClearGraph(graphP theGraph);
 
@@ -329,9 +330,17 @@ int _EnsureVertexCapacity(graphP theGraph, int N)
         return NOTOK;
     }
 
-    // Initialize memory
-    _InitVertices(theGraph);
-    _InitEdges(theGraph);
+    // Initialize memory. Attributes created before this call have room for
+    // their defaults only, so the arrays of their keys are allocated here,
+    // and a failure to do so is a failure to allocate the graph.
+    if (gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_GRAPH, 1, TRUE) != OK ||
+        _InitVertices(theGraph) != OK ||
+        _InitEdges(theGraph) != OK)
+    {
+        _ClearGraph(theGraph);
+        return NOTOK;
+    }
+
     _InitIsolatorContext(theGraph);
 
     return OK;
@@ -339,8 +348,16 @@ int _EnsureVertexCapacity(graphP theGraph, int N)
 
 /********************************************************************
  _InitVertices()
+
+ Initializes the vertex records and the information kept per vertex,
+ and returns the values of the vertex attributes to the state of not
+ having been set, with room for a value for each vertex.
+
+ Returns OK on success, NOTOK if the arrays of a vertex attribute
+ cannot be allocated, which can happen only while the vertex capacity
+ is being established.
  ********************************************************************/
-void _InitVertices(graphP theGraph)
+int _InitVertices(graphP theGraph)
 {
     memset(theGraph->V, NIL_CHAR, gp_UpperBoundVertexStorage(theGraph) * sizeof(vertexRec));
 
@@ -348,14 +365,26 @@ void _InitVertices(graphP theGraph)
 
     memset(theGraphPVI(theGraph), NIL_CHAR, gp_UpperBoundVertices(theGraph) * sizeof(Planarity_VertexInfo));
     memset(theGraphExtFace(theGraph), NIL_CHAR, gp_UpperBoundVertexStorage(theGraph) * sizeof(extFaceLinkRec));
+
+    return gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_VERTEX, gp_GetN(theGraph), TRUE);
 }
 
 /********************************************************************
  _InitEdges()
+
+ Initializes the edge records, and returns the values of the edge
+ attributes to the state of not having been set, with room for a value
+ for each edge of the edge capacity.
+
+ Returns OK on success, NOTOK if the arrays of an edge attribute
+ cannot be allocated, which can happen only while the vertex capacity
+ is being established.
  ********************************************************************/
-void _InitEdges(graphP theGraph)
+int _InitEdges(graphP theGraph)
 {
     memset(theGraph->E, NIL_CHAR, gp_UpperBoundEdgeStorage(theGraph) * sizeof(edgeRec));
+
+    return gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_EDGE, theGraph->edgeCapacity, TRUE);
 }
 
 /********************************************************************
@@ -374,8 +403,14 @@ void gp_ResetGraphStorage(graphP theGraph)
 
 void _ResetGraphStorage(graphP theGraph)
 {
-    _InitVertices(theGraph);
-    _InitEdges(theGraph);
+    // The values of all attributes return to the state of not having been
+    // set; the attributes themselves and their defaults are kept. The keys
+    // already have the capacity of the graph, so nothing is allocated, and
+    // a failure here would mean that a key is not the graph's own.
+    if (gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_GRAPH, 1, TRUE) != OK ||
+        _InitVertices(theGraph) != OK ||
+        _InitEdges(theGraph) != OK)
+        gp_ErrorMessage("Failed to reset the values of the attributes of the graph.");
 
     theGraph->M = 0;
     sp_ClearStack(theGraph->theStack);
@@ -477,6 +512,14 @@ int _EnsureEdgeCapacity(graphP theGraph, int requiredEdgeCapacity)
     // then the graph already has the required edge capacity
     if (newEsize <= gp_UpperBoundEdgeStorage(theGraph))
         return OK;
+
+    // Give the edge attributes room for the new edges, keeping the values of
+    // the existing ones. This is done before the storage of the graph is
+    // changed, so that if it fails, nothing has been changed. Attribute
+    // arrays larger than the edge array are harmless: a value is reached
+    // only through an edge record that is within the edges of the graph.
+    if (gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_EDGE, requiredEdgeCapacity, FALSE) != OK)
+        return NOTOK;
 
     // Expand theStack. Depth-first search needs 2 integers per edge record
     // (2 edge records per edge), plus 2 to start the DFS on a tree root
@@ -649,6 +692,14 @@ int _CompactEdgeStorage(graphP theGraph)
             int eNext_v = gp_GetNextEdge(theGraph, gp_GetTwin(theGraph, eLast));
 
             if (gp_EdgeNotInUse(theGraph, eLast))
+                return NOTOK;
+
+            // The attribute values of the last edge go to the hole that the
+            // edge is about to be moved into, and the cleared values of the
+            // hole come to the place of the last edge, which the deletion
+            // below then has nothing to clear in.
+            if (theGraphAttrKeys(theGraph)[GRAPH_ATTR_TARGET_EDGE] != NULL &&
+                gp_SwapAllAttrValues(theGraph, GRAPH_ATTR_TARGET_EDGE, eLast, topHole) != OK)
                 return NOTOK;
 
             // Deleting the last pair records no hole, and putting the edge
@@ -1164,6 +1215,9 @@ void _ClearGraph(graphP theGraph)
 
     gp_FreeExtensions(theGraph);
 
+    // Free the attributes of the graph, of its vertices and of its edges
+    gp_DeleteAllAttrKeys(theGraph);
+
     // Free the pseudo-extensions
     if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_EXTENDEDWITH_OUTERPLANARITY)
         gp_Detach_Outerplanarity(theGraph);
@@ -1234,6 +1288,17 @@ int gp_CopyAdjacencyLists(graphP dstGraph, graphP srcGraph)
 
     if (gp_GetN(dstGraph) != gp_GetN(srcGraph) || gp_GetN(dstGraph) == 0)
         return NOTOK;
+
+    // This method copies structure only. Attribute values of dstGraph would
+    // stay with vertex and edge positions that are about to hold other
+    // vertices and edges, so a destination that has attributes is refused.
+    if (theGraphAttrKeys(dstGraph)[GRAPH_ATTR_TARGET_VERTEX] != NULL ||
+        theGraphAttrKeys(dstGraph)[GRAPH_ATTR_TARGET_EDGE] != NULL ||
+        theGraphAttrKeys(dstGraph)[GRAPH_ATTR_TARGET_GRAPH] != NULL)
+    {
+        gp_ErrorMessage("The destination graph has attributes, which gp_CopyAdjacencyLists() does not support.");
+        return NOTOK;
+    }
 
     if (gp_EnsureEdgeCapacity(dstGraph, srcGraph->edgeCapacity) != OK)
         return NOTOK;
@@ -1371,6 +1436,10 @@ int gp_CopyGraph(graphP dstGraph, graphP srcGraph)
     LCCopy(theGraphBicompRootLists(dstGraph), theGraphBicompRootLists(srcGraph));
     theGraphLoopEdgeBicompList(dstGraph) = theGraphLoopEdgeBicompList(srcGraph);
     LCCopy(theGraphSortedDFSChildLists(dstGraph), theGraphSortedDFSChildLists(srcGraph));
+
+    // Replace the attributes of dstGraph with copies of those of srcGraph
+    if (gp_DuplicateAllAttrKeys(dstGraph, srcGraph) != OK)
+        return NOTOK;
 
     // Copy the data of the relevant extensions, i.e., only those
     // extensions of the srcGraph that are in dstGraph.
@@ -2395,6 +2464,13 @@ int gp_DeleteEdge(graphP theGraph, int e)
 
 int _DeleteEdge(graphP theGraph, int e)
 {
+    // Clear the attribute values of the edge, if there are edge attributes,
+    // so that the edge that later takes this place in the edge array does
+    // not inherit them. This is done while the edge is still in use.
+    if (theGraphAttrKeys(theGraph)[GRAPH_ATTR_TARGET_EDGE] != NULL &&
+        gp_ClearAllAttrValues(theGraph, GRAPH_ATTR_TARGET_EDGE, e) != OK)
+        return NOTOK;
+
     // Delete the edge records e and eTwin from their adjacency lists.
     _DetachEdgeRecord(theGraph, e);
     _DetachEdgeRecord(theGraph, gp_GetTwin(theGraph, e));

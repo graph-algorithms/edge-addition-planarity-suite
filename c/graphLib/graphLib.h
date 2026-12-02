@@ -20,6 +20,9 @@ extern "C"
 // Graph structure and public API methods
 #include "graph.h"
 
+// Standard attributes of graphs, vertices and edges
+#include "graphAttributes.h"
+
 // Graph I/O public API methods and definitions
 #include "io/graphIO.h"
 #include "io/gp-read-iterator.h"
