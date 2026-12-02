@@ -262,6 +262,25 @@ int _DepthFirstSearchDirected(graphP theGraph)
     if (gp_ExtendWith_DFSUtils(theGraph) != OK)
         return NOTOK;
 
+    // This search stores discovery times in the index members of the
+    // vertices. In a graph that is sorted by depth first index those members
+    // hold the positions the vertices had before the sorting, so the graph
+    // is put back into that order first, which also clears the sorted flag.
+    // Otherwise the flag would remain over index values that are no longer
+    // positions, and gp_SortVertices() and the vertex attributes, which
+    // both read them as positions, would go to the wrong vertices or
+    // outside of the vertex array.
+    if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_SORTEDBYDFI)
+    {
+        if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_DFSNUMBERED)
+        {
+            if (gp_SortVertices(theGraph) != OK)
+                return NOTOK;
+        }
+        else
+            theGraph->graphFlags &= ~GRAPHFLAGS_SORTEDBYDFI;
+    }
+
     theStack = theGraph->theStack;
 
     // One integer is pushed per eligible edge record, plus at most one
