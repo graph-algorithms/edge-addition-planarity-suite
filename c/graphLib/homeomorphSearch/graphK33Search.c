@@ -7,6 +7,8 @@ See the LICENSE.TXT file for licensing information.
 #include "graphK33Search.h"
 #include "graphK33Search.private.h"
 
+#include "../graphAttributes.private.h"
+
 /* Imported functions */
 
 // extern void _ClearAllVisitedFlagsInGraph(graphP);
@@ -1470,6 +1472,17 @@ int _ReduceExternalFacePathToEdge(graphP theGraph, K33SearchContext *context, in
         return OK;
     }
 
+    // We are about to delete two edges connecting the to-be-reduced path.
+    // This must be changed to a true "hide/restore" strategy. Until that 
+    // happens, we will report failure if edges have any attributes because
+    // edge deletion deletes edge attribute data, which would be missing
+    // if/when these edges are restored.
+    if (theGraphAttrKeys(theGraph)[GRAPH_ATTR_TARGET_EDGE] != NULL)
+    {
+        gp_ErrorMessage("Must change from edge deletion to edge hiding");
+        return NIL;
+    } 
+
     /* We have the endpoints u and x of the path, and we just computed the
        first vertex internal to the path and a neighbor of u.  Now we
        compute the vertex internal to the path and a neighbor of x. */
@@ -1548,6 +1561,17 @@ int _ReduceXYPathToEdge(graphP theGraph, K33SearchContext *context, int u, int x
         return OK;
 
     /* Otherwise, remove the two edges that join the XY-path to the bicomp */
+
+    // We are about to delete two edges connecting the to-be-reduced path.
+    // This must be changed to a true "hide/restore" strategy. Until that 
+    // happens, we will report failure if edges have any attributes because
+    // edge deletion deletes edge attribute data, which would be missing
+    // if/when these edges are restored.
+    if (theGraphAttrKeys(theGraph)[GRAPH_ATTR_TARGET_EDGE] != NULL)
+    {
+        gp_ErrorMessage("Must change from edge deletion to edge hiding");
+        return NIL;
+    } 
 
     // An edge e is a reduction edge if it has a pathConnector vertex set
     if (context->E[e].pathConnector != NIL)
