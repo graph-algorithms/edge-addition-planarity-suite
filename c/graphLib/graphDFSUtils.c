@@ -262,25 +262,39 @@ int _DepthFirstSearchDirected(graphP theGraph)
     if (gp_ExtendWith_DFSUtils(theGraph) != OK)
         return NOTOK;
 
-    // This search stores discovery times in the index members of the
-    // vertices. In a graph that is sorted by depth first index those members
-    // hold the positions the vertices had before the sorting, so the graph
-    // is put back into that order first, which also clears the sorted flag.
-    // Otherwise the flag would remain over index values that are no longer
-    // positions, and gp_SortVertices() and the vertex attributes, which
-    // both read them as positions, would go to the wrong vertices or
-    // outside of the vertex array.
-    if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_SORTEDBYDFI)
+    // If an undirected depth first search has occurred, then we undo
+    // the flag settings and processing that may have occurred as a
+    // result and also as follow-on workflow steps, such as sorting
+    // vertices by DFI and computing least ancestor and lowpoint.
+    if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_DFSNUMBERED)
     {
-        if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_DFSNUMBERED)
+        if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_LOWPOINTSCOMPUTED)
+        {
+            for (v = gp_LowerBoundVertices(theGraph); v < gp_UpperBoundVertices(theGraph); ++v)
+                gp_SetVertexLowpoint(theGraph, v, NIL);
+            theGraph->graphFlags &= ~GRAPHFLAGS_LOWPOINTSCOMPUTED;
+        }
+
+        // Clear the least ancestor no matter what because there is no flag
+        // to say whether it has been set apart from computing lowpoints.
+        for (v = gp_LowerBoundVertices(theGraph); v < gp_UpperBoundVertices(theGraph); ++v)
+            gp_SetVertexLeastAncestor(theGraph, v, NIL);
+
+        if (gp_GetGraphFlags(theGraph) & GRAPHFLAGS_SORTEDBYDFI)
         {
             if (gp_SortVertices(theGraph) != OK)
                 return NOTOK;
-        }
-        else
+            // The sort already does this, but saying it here is easier on the eyes
             theGraph->graphFlags &= ~GRAPHFLAGS_SORTEDBYDFI;
+        }
+
+        // The directed DFS initializations clear out other data members, including
+        // vertex parent, index, and visited index as well as edge types and marks.
+        // So here we just clear the flag in anticipation of the initializations.
+        theGraph->graphFlags &= ~GRAPHFLAGS_DFSNUMBERED;
     }
 
+    // Get a pointer copy of the stack, just to simplify referencing in the code below
     theStack = theGraph->theStack;
 
     // One integer is pushed per eligible edge record, plus at most one
