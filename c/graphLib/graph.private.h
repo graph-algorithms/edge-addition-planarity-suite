@@ -9,6 +9,8 @@ See the LICENSE.TXT file for licensing information.
 #include "extensionSystem/graphExtensions.h"
 #include "extensionSystem/graphExtensions.private.h"
 
+#include "graphAttributes.h"
+
 #include "lowLevelUtils/listcoll.h"
 #include "lowLevelUtils/stack.h"
 
@@ -75,6 +77,11 @@ extern "C"
      ********************************************************************/
     struct graphPrivateDataStruct
     {
+        // The heads of the circular lists of the attribute keys of the graph,
+        // indexed by the GRAPH_ATTR_TARGET_* values (index 0 is not used).
+        // See graphAttributes.private.h
+        graphAttrKeyP attrKeys[4];
+
         // Private Data members specific to a DFSUtilsGraph subclass
         listCollectionP BicompRootLists;
         int loopEdgeBicompList;
