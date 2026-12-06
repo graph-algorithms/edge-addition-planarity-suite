@@ -65,8 +65,8 @@ extern int debugNOTOK(void);
 #define NULL ((void *)0)
 #endif
 
-/* Array indexes are used as pointers, and NIL means bad pointer */
-// This definition is used with 1-based array indexing
+// Array indexes are used as pointers, and NIL means bad pointer.
+// Since 1-based array indexing is used, 0 can be used  for NIL.
 #define NIL 0
 #define NIL_CHAR 0x00
 
