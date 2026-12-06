@@ -405,12 +405,17 @@ void _ResetGraphStorage(graphP theGraph)
 {
     // The values of all attributes return to the state of not having been
     // set; the attributes themselves and their defaults are kept. The keys
-    // already have the capacity of the graph, so nothing is allocated, and
-    // a failure here would mean that a key is not the graph's own.
-    if (gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_GRAPH, 1, TRUE) != OK ||
-        _InitVertices(theGraph) != OK ||
-        _InitEdges(theGraph) != OK)
-        gp_ErrorMessage("Failed to reset the values of the attributes of the graph.");
+    // already have the capacity of the graph, so nothing is allocated.
+    // A failure here would mean that a key is not the graph's own, which 
+    // would be an internal-to-the-API programming error.
+    if (gp_EnsureCapacityOfAttrKeys(theGraph, GRAPH_ATTR_TARGET_GRAPH, 1, TRUE) != OK)
+        gp_ErrorMessage("Failed to reset the values of the graph-level attributes of the graph.");
+
+    if (_InitVertices(theGraph) != OK)
+        gp_ErrorMessage("Failed to reset the vertices or their attribute values.");
+
+    if (_InitEdges(theGraph) != OK)
+        gp_ErrorMessage("Failed to reset the edges or their attribute values.");
 
     theGraph->M = 0;
     sp_ClearStack(theGraph->theStack);
