@@ -74,6 +74,8 @@ int runTestMain(int argc, char *argv[])
     // NOTE: We want to test specific behaviors first to fail early in case of critical error.
     if (runSpecificBehaviorsTests() != OK)
         retVal = NOTOK;
+    else if (runGraphAttributesTests() != OK)
+        retVal = NOTOK;
     else if (runDigraphTests() != OK)
         retVal = NOTOK;
     else if (runHideRestoreIdentifyContractTests() != OK)

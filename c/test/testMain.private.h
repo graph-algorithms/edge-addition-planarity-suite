@@ -13,6 +13,7 @@ extern "C"
 #endif
 
     extern int runDigraphTests(void);                     /* test/graphLib/testDigraphs.c */
+    extern int runGraphAttributesTests(void);             /* test/graphLib/testGraphAttributes.c */
     extern int runHideRestoreIdentifyContractTests(void); /* test/graphLib/testHideRestoreIdentifyContract.c */
     extern int runLoopEdgeTests(void);                    /* test/graphlib/testLoopEdges.c */
     extern int runParallelEdgeTests(void);                /* test/graphLib/testParallelEdges.c */
