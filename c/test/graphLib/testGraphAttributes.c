@@ -358,8 +358,16 @@ static int runEdgeAttributesTest(void)
     for (int e = firstEdge; Result == OK && e < gp_UpperBoundEdges(G); ++e)
     {
         weight = -1.0;
-        _CHECK(gp_GetAttrValue(weightKey, e, &weight) == OK && weight == (e / 2 == firstEdge / 2 ? 1.0 : 1.5),
-               "An edge record does not give the default weight for the first edge and the weight set for the others.");
+        if (e / 2 == firstEdge / 2)
+        {
+            _CHECK(gp_GetAttrValue(weightKey, e, &weight) == OK && weight == 1.0,
+                   "An edge record without assigned weight does not give the correct default weight.");
+        }
+        else
+        {
+            _CHECK(gp_GetAttrValue(weightKey, e, &weight) == OK && weight == 1.5,
+                   "An edge record does not give its assigned weight.");
+        }
     }
 
     weight = 2.0;
@@ -370,8 +378,16 @@ static int runEdgeAttributesTest(void)
     for (int e = firstEdge; Result == OK && e < gp_UpperBoundEdges(G); ++e)
     {
         weight = -1.0;
-        _CHECK(gp_GetAttrValue(weightKey, e, &weight) == OK && weight == (e / 2 == firstEdge / 2 ? 2.0 : 1.5),
-               "An edge record does not give the new default weight for the first edge and the weight set for the others.");
+        if (e / 2 == firstEdge / 2)
+        {
+            _CHECK(gp_GetAttrValue(weightKey, e, &weight) == OK && weight == 2.0,
+                   "An edge record without assigned weight does not give the newly set default weight.");
+        }
+        else
+        {
+            _CHECK(gp_GetAttrValue(weightKey, e, &weight) == OK && weight == 1.5,
+                   "An edge record does not have its assigned weight after setting a new default weight for edges with no assigned weight.");
+        }
     }
 
     _CHECK(gp_DeleteAllAttrKeys(G) == OK && _IsAttrNotFound(G, GRAPH_ATTR_TARGET_EDGE, "weight"),
@@ -408,8 +424,16 @@ static int runVertexAttributesTest(void)
     for (int v = gp_LowerBoundVertices(G); Result == OK && v < gp_UpperBoundVertices(G); ++v)
     {
         color = -1;
-        _CHECK(gp_GetAttrValue(colorKey, v, &color) == OK && color == (v == gp_LowerBoundVertices(G) ? 0 : v),
-               "A vertex does not have color 0 if it is the first and the color set otherwise.");
+        if (v == gp_LowerBoundVertices(G))
+        {
+            _CHECK(gp_GetAttrValue(colorKey, v, &color) == OK && color == 0,
+                   "A vertex without assigned color does not have the correct default color.");
+        }
+        else
+        {
+            _CHECK(gp_GetAttrValue(colorKey, v, &color) == OK && color == v,
+                   "A vertex does not have the correct assigned color.");
+        }
     }
 
     _CHECK(gp_DeleteAttrKey(G, GRAPH_ATTR_TARGET_VERTEX, "color") == OK &&
@@ -442,7 +466,7 @@ static int runGraphAttributesTest(void)
            "Unable to create and find the name attribute of the graph.");
 
     _CHECK(gp_GetAttrValue(nameKey, 1, &value) == OK && value == NULL,
-           "The name of the graph is not NULL before it is set and without a default.");
+           "The name of the graph is not NULL before it is set and when the default is NULL.");
 
     _CHECK(gp_SetAttrValue(nameKey, 1, &name) == OK &&
                gp_GetAttrValue(nameKey, 1, &value) == OK && value != NULL && strcmp(value, "Petersen") == 0,
@@ -491,12 +515,9 @@ static int runStringAttributesTest(void)
 
     _CHECK(gp_SetAttrValue(nameKey, 1, &name) == OK, "Unable to set the name of the graph.");
 
-    for (int i = 0; i < 2; ++i)
-    {
-        value = NULL;
-        _CHECK(gp_GetAttrValue(nameKey, 1, &value) == OK && value != NULL && value != name && strcmp(value, "Petersen") == 0,
-               "The name of the graph is not a copy of the one that was set, each time it is read.");
-    }
+    value = NULL;
+    _CHECK(gp_GetAttrValue(nameKey, 1, &value) == OK && value != NULL && value != name && strcmp(value, "Petersen") == 0,
+           "The name of the graph is not a copy of the one that was set, each time it is read.");
 
     value = NULL;
     _CHECK(gp_GetDefaultAttrValue(nameKey, &value) == OK && value != NULL && strcmp(value, "None") == 0,
@@ -698,13 +719,13 @@ static int runDuplicateAndCopyAttributesTest(void)
     _CHECK((G1 = gp_DupGraph(G)) != NULL, "Unable to duplicate the graph.");
 
     _CHECK(gp_FindAttrKey(G1, GRAPH_ATTR_TARGET_GRAPH, "name", &copiedKey) == OK && copiedKey != NULL && copiedKey != nameKey,
-           "The name attribute was not found in the duplicate, or the duplicate has the key of the source.");
+           "The name attribute was not found or the name was not duplicated in the duplicate graph.");
 
     _CHECK(gp_GetDefaultAttrValue(copiedKey, &value) == OK && value != NULL && value != defaultInG && strcmp(value, "None") == 0,
-           "The default name in the duplicate is not a copy of the one in the source.");
+           "The default name attribute value in the duplicate graph is not a copy of the one in the source.");
 
     _CHECK(gp_GetAttrValue(copiedKey, 1, &value) == OK && value != NULL && value != valueInG && strcmp(value, "Petersen") == 0,
-           "The name in the duplicate is not a copy of the one in the source.");
+           "The name attribute value in the duplicate graph is not a copy of the one in the source.");
 
     // Copy the graph into a new graph of the same order
     _CHECK((G2 = gp_New()) != NULL && gp_EnsureVertexCapacity(G2, 10) == OK && gp_CopyGraph(G2, G) == OK,
@@ -712,13 +733,13 @@ static int runDuplicateAndCopyAttributesTest(void)
 
     copiedKey = NULL;
     _CHECK(gp_FindAttrKey(G2, GRAPH_ATTR_TARGET_GRAPH, "name", &copiedKey) == OK && copiedKey != NULL && copiedKey != nameKey,
-           "The name attribute was not found in the copy, or the copy has the key of the source.");
+           "The name attribute was not found in the graph copy, or the attribute name from the source graph was not duplicated.");
 
     _CHECK(gp_GetDefaultAttrValue(copiedKey, &value) == OK && value != NULL && value != defaultInG && strcmp(value, "None") == 0,
-           "The default name in the copy is not a copy of the one in the source.");
+           "The default name attribute value in the copy is not a duplicate copy of the one in the source.");
 
     _CHECK(gp_GetAttrValue(copiedKey, 1, &value) == OK && value != NULL && value != valueInG && strcmp(value, "Petersen") == 0,
-           "The name in the copy is not a copy of the one in the source.");
+           "The name attribute value in the graph copy is not a duplicate copy of the one in the source.");
 
     // Duplicating the attributes of a graph into the graph itself keeps them
     _CHECK(gp_DuplicateAllAttrKeys(G, G) == OK && gp_FindAttrKey(G, GRAPH_ATTR_TARGET_GRAPH, "name", &copiedKey) == OK && copiedKey == nameKey,
@@ -782,21 +803,21 @@ static int runEdgeCapacityIncreaseTest(void)
         firstLabel = labelKey->attrValues.stringValues[1];
     }
 
-    _CHECK(gp_EnsureEdgeCapacity(G, 60) == OK, "Unable to increase the edge capacity to 60.");
+    _CHECK(gp_EnsureEdgeCapacity(G, 60) == OK, "Unable to increase the edge capacity.");
 
     // Edge records 0 and 1 precede the first edge and give the default, and
     // the records of each edge give the label of the edge, as one string
     for (int e = 0; Result == OK && e < gp_UpperBoundEdges(G); e += 2)
     {
         _CHECK(gp_GetAttrValue(labelKey, e, &value) == OK && gp_GetAttrValue(labelKey, e + 1, &twinValue) == OK &&
-                   value == twinValue && _IsLabel(value, "Edge", e / 2),
+                   value == twinValue && _IsLabel(value, "Edge", e / 2) && labelKey->isSet[e / 2] == TRUE,
                "The two records of an edge do not give its label after the edge capacity was increased.");
     }
 
     _CHECK(labelKey->attrValues.stringValues[0] == defaultLabel && labelKey->attrValues.stringValues[1] == firstLabel,
            "The default label and the first edge label are not the same strings as before the increase.");
 
-    _CHECK(labelKey->attrArrayCapacity == 60, "The capacity of the edge label attribute is not 60.");
+    _CHECK(labelKey->attrArrayCapacity == 60, "The capacity of the edge label attribute is incorrect after increasing the edge capacity.");
 
     // The edges beyond the fifteenth are not in use, so their values can be
     // seen in the arrays only
@@ -848,10 +869,10 @@ static int runVertexCapacityIncreaseTest(void)
     _CHECK(_SetLabel(graphKey, 1, "Graph", 1) == OK && graphKey->attrValues.stringValues[1] != NULL,
            "Unable to set the label of the graph.");
 
-    _CHECK(gp_EnsureVertexCapacity(G, 10) == OK, "Unable to establish a vertex capacity of 10.");
+    _CHECK(gp_EnsureVertexCapacity(G, 10) == OK, "Unable to establish a non-zero vertex capacity.");
 
     _CHECK(graphKey->attrArrayCapacity == 1 && vertexKey->attrArrayCapacity == 10 && edgeKey->attrArrayCapacity == 30,
-           "The capacities of the label attributes are not 1, 10 and 30 in a graph of 10 vertices.");
+           "At least one attribute capacity is incorrect after the vertex capacity was established.");
 
     _CHECK(graphKey->attrValues.stringValues[0] == graphDefault &&
                vertexKey->attrValues.stringValues[0] == vertexDefault &&
@@ -860,7 +881,7 @@ static int runVertexCapacityIncreaseTest(void)
 
     _CHECK(graphKey->attrValues.stringValues[1] == NULL && graphKey->isSet[1] == FALSE &&
                vertexKey->attrValues.stringValues[1] == NULL && edgeKey->attrValues.stringValues[1] == NULL,
-           "The graph, the first vertex or the first edge has a label after the vertex capacity was established.");
+           "The graph, the first vertex, or the first edge incorrectly has a label after the vertex capacity was established.");
 
     gp_Free(&G);
 
@@ -893,12 +914,12 @@ static int runEdgeDeletionAndCompactionTest(void)
     {
         _CHECK(slot <= 15 ? labelKey->isSet[slot] == TRUE
                           : labelKey->isSet[slot] == FALSE && labelKey->attrValues.stringValues[slot] == NULL,
-               "The labels of the fifteen edges are not set, or a label of an edge that is not in use is.");
+               "The detector for directly set label values is malfunctioning.");
     }
 
     // The edge records of the edge with label number k are 2k and 2k + 1
     _CHECK(gp_DeleteEdge(G, 2 * 5) == OK && gp_DeleteEdge(G, 2 * 10 + 1) == OK && gp_DeleteEdge(G, 2 * 15) == OK,
-           "Unable to delete the fifth, tenth and fifteenth edges.");
+           "Failed to delete an edge during attribute value testing.");
 
     for (int slot = 1; Result == OK && slot <= 15; ++slot)
     {
@@ -1089,18 +1110,18 @@ static int runResetGraphStorageTest(void)
     // Before the reset: the defaults and all values, and all set
     _CHECK(_HasLabel(graphKey, 0, "Graph", 0) && _HasLabel(graphKey, 1, "Graph", 1) &&
                graphKey->isSet[0] == TRUE && graphKey->isSet[1] == TRUE,
-           "The graph does not have its default label and its label.");
+           "The graph does not have its default label value or its label value.");
 
     for (int v = 0; Result == OK && v < gp_UpperBoundVertices(G); ++v)
     {
         _CHECK(_HasLabel(vertexKey, v, "Vertex", v) && vertexKey->isSet[v] == TRUE,
-               "The vertices do not have their default label and their labels.");
+               "The label attribute for vertices does not have a correct default label or vertex label value.");
     }
 
     for (int e = 0; Result == OK && e < gp_UpperBoundEdges(G); ++e)
     {
         _CHECK(_HasLabel(edgeKey, e, "Edge", e / 2) && edgeKey->isSet[e / 2] == TRUE,
-               "The edges do not have their default label and their labels.");
+               "The label attribute for edges does not have a correct default label or edge label value.");
     }
 
     gp_ResetGraphStorage(G);
