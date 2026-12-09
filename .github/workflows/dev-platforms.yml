@@ -165,7 +165,7 @@ jobs:
       matrix:
         sys: [MINGW64, MINGW32, UCRT64, CLANG64]
     steps:
-      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           update: true
           msystem: ${{ matrix.sys }}
@@ -184,7 +184,7 @@ jobs:
         shell: msys2 {0}
     runs-on: windows-11-arm
     steps:
-      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           update: true
           msystem: CLANGARM64
