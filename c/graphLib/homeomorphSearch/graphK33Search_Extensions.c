@@ -264,9 +264,10 @@ int _K33Search_EnsureVertexCapacity(graphP theGraph, int N)
         _K33Search_InitStructures(context) != OK)
         return NOTOK;
 
-    context->functions.fpEnsureVertexCapacity(theGraph, N);
-
-    return OK;
+    // If the base graph cannot be allocated, it has cleared the graph, which
+    // has freed this extension and its context, so nothing more is done here
+    // than to pass the failure on
+    return context->functions.fpEnsureVertexCapacity(theGraph, N);
 }
 
 /********************************************************************

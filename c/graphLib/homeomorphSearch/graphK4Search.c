@@ -7,6 +7,8 @@ See the LICENSE.TXT file for licensing information.
 #include "graphK4Search.h"
 #include "graphK4Search.private.h"
 
+#include "../graphAttributes.private.h"
+
 /* Imported functions */
 
 extern void _InitIsolatorContext(graphP theGraph);
@@ -1301,6 +1303,17 @@ int _K4_ReducePathToEdge(graphP theGraph, K4SearchContext *context, int edgeType
         // later use in setting up the path connectors.
         v_R = gp_GetNeighbor(theGraph, e_R);
         v_A = gp_GetNeighbor(theGraph, e_A);
+
+        // We are about to delete two edges connecting the to-be-reduced path.
+        // This must be changed to a true "hide/restore" strategy. Until that 
+        // happens, we will report failure if edges have any attributes because
+        // edge deletion deletes edge attribute data, which would be missing
+        // if/when these edges are restored.
+        if (theGraphAttrKeys(theGraph)[GRAPH_ATTR_TARGET_EDGE] != NULL)
+        {
+            gp_ErrorMessage("Must change from edge deletion to edge hiding");
+            return NIL;
+        } 
 
         // Now delete the two edges that join the path to the bicomp.
         gp_DeleteEdge(theGraph, e_R);

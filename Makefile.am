@@ -16,6 +16,7 @@ libplanarity_la_SOURCES = \
 	c/graphLib/extensionSystem/graphExtensions.private.h \
 	c/graphLib/extensionSystem/graphFunctionTable.h \
 	c/graphLib/graph.private.h \
+	c/graphLib/graphAttributes.private.h \
 	c/graphLib/graphDFSUtils.private.h \
 	c/graphLib/planarityRelated/graphPlanarity.private.h \
 	c/graphLib/planarityRelated/graphOuterplanarity.private.h \
@@ -43,6 +44,7 @@ libplanarity_la_SOURCES = \
 	c/graphLib/io/strOrFile.c \
 	c/graphLib/lowLevelUtils/listcoll.c \
 	c/graphLib/lowLevelUtils/stack.c \
+	c/graphLib/graphAttributes.c \
 	c/graphLib/graphDFSUtils.c \
 	c/graphLib/planarityRelated/graphPlanarity_Extensions.c \
 	c/graphLib/planarityRelated/graphPlanarity_Faces.c \
@@ -85,6 +87,7 @@ nobase_pkginclude_HEADERS = \
 	c/graphLib/io/s6-write-iterator.h \
 	c/graphLib/io/d6-read-iterator.h \
 	c/graphLib/io/d6-write-iterator.h \
+	c/graphLib/graphAttributes.h \
 	c/graphLib/graphDFSUtils.h \
 	c/graphLib/planarityRelated/graphPlanarity.h \
 	c/graphLib/planarityRelated/graphOuterplanarity.h \
@@ -111,6 +114,7 @@ planarity_SOURCES = \
 	c/test/testMain.private.h \
 	c/test/testMain.c \
 	c/test/graphLib/testDigraphs.c \
+	c/test/graphLib/testGraphAttributes.c \
 	c/test/graphLib/testHideRestoreIdentifyContract.c \
 	c/test/graphLib/testLoopEdges.c \
 	c/test/graphLib/testParallelEdges.c \
