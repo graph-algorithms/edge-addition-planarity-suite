@@ -430,9 +430,8 @@ int _d6_EncodeGraph(D6WriteIteratorP theD6WriteIterator)
             continue;
 
         // Edge record e is in the adjacency list of u and leads to v. The
-        // in-memory vertex storage may be 1-based or 0-based, so we subtract
-        // the index of the first vertex in storage because the .d6 format is
-        // 0-based
+        // in-memory vertex storage is 1-based, so we subtract the index of 
+        // the first vertex in storage because the .d6 format is 0-based
         u = gp_GetNeighbor(theGraph, gp_GetTwin(theGraph, e)) - lowerBound;
         v = gp_GetNeighbor(theGraph, e) - lowerBound;
         direction = gp_GetDirection(theGraph, e);

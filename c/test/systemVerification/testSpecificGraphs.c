@@ -18,7 +18,7 @@ int runSpecificGraphTests(void)
 {
     int retVal = OK;
 
-    gp_Message("\n\tStarting 1-based Array Index Tests\n");
+    gp_Message("\nStarting Specific-Graph Tests\n");
 
     if (runSpecificGraphTest("-p", "maxPlanar5.txt", TRUE) != OK)
     {
@@ -74,8 +74,6 @@ int runSpecificGraphTests(void)
         retVal = NOTOK;
     }
 
-    gp_Message("\tFinished 1-based Array Index Tests.\n");
-
     if (runSpecificGraphTest("-p", "maxPlanar5.0-based.txt", FALSE) != OK)
     {
         gp_ErrorMessage("Planarity test on maxPlanar5.0-based.txt failed.");
@@ -123,6 +121,11 @@ int runSpecificGraphTests(void)
         gp_ErrorMessage("K_4 search on Petersen.0-based.txt failed.");
         retVal = NOTOK;
     }
+
+    if (retVal == OK)
+        gp_Message("Finished Specific-Graph Tests.");
+    else
+        gp_ErrorMessage("An error occurred during specific-graph testing.");
 
     return retVal;
 }

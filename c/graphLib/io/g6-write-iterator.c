@@ -450,7 +450,7 @@ int _g6_EncodeAdjMatAsG6(G6WriteIteratorP theG6WriteIterator)
     charOffset = bitPositionPower = 0;
     while (u != NIL && v != NIL)
     {
-        // The in-memory vertex storage may 1-based or 0-based, so we subtract the index
+        // The in-memory vertex storage is 1-based, so we subtract the index
         // of the first vertex in storage because the .g6 format is 0-based
         u -= gp_LowerBoundVertexStorage(theGraph);
         v -= gp_LowerBoundVertexStorage(theGraph);

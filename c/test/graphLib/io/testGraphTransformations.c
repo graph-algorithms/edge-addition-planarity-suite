@@ -177,7 +177,8 @@ int runGraphTransformationTest(char const *command, char const *infileName, int 
 
     if (Result == OK)
     {
-        // We need to capture whether output is 0- or 1-based to construct the name of the file to compare actualOutput with
+        // We need to capture whether output is 1-based or 0-based so that we can construct the file name
+        // against which to compare the actualOutput.
         int zeroBasedOutputFlag = 0;
         char *actualOutput = NULL;
         // We want to handle the test being run when we read from an input file or read from a string,

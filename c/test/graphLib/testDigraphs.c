@@ -479,8 +479,6 @@ int testDigraphTranspose(
         char *actualOutput = NULL;
         int e = NIL;
 
-        gp_Message("Testing Digraph Transpose");
-
         if (G == NULL)
             return NOTOK;
 

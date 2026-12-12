@@ -319,7 +319,8 @@ int callTransformGraph(int argc, char *argv[])
 
     // We don't want to read from string, so inputStr is NULL
     // We don't want to write to string, so pOutputStr is NULL
-    // We don't need to capture whether output is 0- or 1-based, so zeroBasedOutputFlag arg is NULL
+    // We don't need to capture whether output should be 1-based or 0-based, 
+    // so zeroBasedOutputFlag arg is NULL
     return TransformGraph(commandString, infileName, NULL, NULL, outfileName, NULL);
 }
 

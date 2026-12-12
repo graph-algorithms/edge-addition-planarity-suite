@@ -15,7 +15,7 @@ int transformString(graphP theGraph, char *inputStr);
  adjacency list, or adjacency matrix format
  infileName - name of file to read, or NULL to cause the program to prompt the user for a file name
  inputStr - string containing input graph, or NULL to cause the program to fall back on reading from file
- outputBase - pointer to the flag set for whether output is 0- or 1-based
+ outputBase - pointer to the flag set for whether output should be 1-based or 0-based (if possible)
  outputFormat - output format
  outfileName - name of primary output file, or NULL to construct an output file name based on the input
  pOutputStr - pointer to string which we wish to use to store the transformation output
@@ -67,9 +67,11 @@ int TransformGraph(char const *const commandString, char const *const infileName
         }
         else
         {
-            // Want to know whether the output is 0- or 1-based: the graph6,
-            // sparse6 and digraph6 formats number vertices from 0 whatever
-            // the input did, and the text formats follow the input
+            // Want to know whether the output should be 0-based or 1-based.
+            // On input, the graph6, sparse6, and digraph6 formats number vertices from 0 only,
+            // so we make the output use the default of 1-based if possible.
+            // The other text formats record whether they used 0-based or 1-based when input,
+            // so we make the setting to try to have the output do the same.
             if (outputBase != NULL)
             {
                 if (outputFormat == WRITE_GRAPH6 || outputFormat == WRITE_SPARSE6 || outputFormat == WRITE_DIGRAPH6)
