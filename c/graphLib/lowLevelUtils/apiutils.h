@@ -65,6 +65,20 @@ extern "C"
 #define QUIETMODE_MESSAGES 2
 #define QUIETMODE_ALL 0XFFFFFFFF
 
+    // These methods get and set the flags that apply to the graphLib as a
+    // whole, rather than to one graph. No library flag is set by default.
+    int gp_GetLibraryFlags(void);
+    void gp_SetLibraryFlags(int newLibraryFlags);
+
+// LIBRARYFLAGS_UTF8_FILE_NAMES tells the graphLib that the file names it is
+// given are encoded in UTF-8. On Windows, the graphLib then opens, and when
+// needed removes, a named file through the wide character functions of the C
+// runtime, and a file name that is not valid UTF-8 cannot be opened. Without
+// the flag, a file name is given to fopen() as it is, and on Windows fopen()
+// reads it in the active code page. On other systems, fopen() accepts UTF-8
+// file names, so the flag changes nothing there.
+#define LIBRARYFLAGS_UTF8_FILE_NAMES 1
+
     void gp_Message(const char *message, ...) FORMAT_PRINTF(1, 2);
     void gp_MessagePrompt(const char *message, ...) FORMAT_PRINTF(1, 2);
 
