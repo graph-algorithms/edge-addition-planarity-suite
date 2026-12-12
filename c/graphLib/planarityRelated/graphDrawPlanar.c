@@ -984,7 +984,7 @@ int gp_DrawPlanar_RenderToFile(graphP theEmbedding, char *theFileName)
             outfile = stderr;
         else
         {
-            outfile = fopen(theFileName, WRITETEXT);
+            outfile = _gp_OpenFile(theFileName, WRITETEXT, NULL);
 
             if (outfile == NULL)
             {

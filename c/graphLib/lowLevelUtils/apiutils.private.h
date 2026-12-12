@@ -6,10 +6,22 @@ See the LICENSE.TXT file for licensing information.
 #ifndef APIUTILS_PRIVATE_H
 #define APIUTILS_PRIVATE_H
 
+#include <stdio.h>
+
 #ifdef __cplusplus
 extern "C"
 {
 #endif
+
+    /* PRIVATE FUNCTIONS FOR OPENING AND REMOVING A FILE BY NAME.
+
+       These are how the graphLib opens a file whose name a caller gave it,
+       so that the library flag LIBRARYFLAGS_UTF8_FILE_NAMES is honored in
+       one place. A file must be removed the way it was opened, which the
+       caller of _gp_OpenFile() receives in *pOpenedWithWideName. */
+
+    FILE *_gp_OpenFile(char const *fileName, char const *mode, int *pOpenedWithWideName);
+    int _gp_RemoveFile(char const *fileName, int openedWithWideName);
 
     /* PRIVATE FUNCTIONS FOR ADDITIONAL INFORMATIONAL LOGGING.
 
