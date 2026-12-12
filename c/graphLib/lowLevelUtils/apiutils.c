@@ -9,9 +9,20 @@ See the LICENSE.TXT file for licensing information.
 #include "apiutils.h"
 #include "apiutils.private.h"
 
+#ifdef WINDOWS
+// For converting a UTF-8 file name to wide characters in _gp_OpenFile() and
+// _gp_RemoveFile(). Included here only, to keep its macros out of the headers.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <wchar.h>
+#endif
+
 // The graphLib gp_ErrorMessage() and gp_Message() calls are suppressed by
 // default, but an application can turn them on if desired.
 unsigned quietMode = QUIETMODE_ALL;
+
+// The flags that apply to the graphLib as a whole. None is set by default.
+int graphLibFlags = 0;
 
 unsigned gp_GetQuietMode(void)
 {
@@ -21,6 +32,140 @@ unsigned gp_GetQuietMode(void)
 void gp_SetQuietMode(unsigned newQuietMode)
 {
     quietMode = newQuietMode;
+}
+
+int gp_GetLibraryFlags(void)
+{
+    return graphLibFlags;
+}
+
+void gp_SetLibraryFlags(int newLibraryFlags)
+{
+    graphLibFlags = newLibraryFlags;
+}
+
+#ifdef WINDOWS
+/********************************************************************
+ _gp_WidenUtf8String()
+
+ Returns an allocated wide character copy of a string encoded in UTF-8,
+ for the caller to free, or NULL if the string is not valid UTF-8 or the
+ copy cannot be allocated.
+ ********************************************************************/
+
+static wchar_t *_gp_WidenUtf8String(char const *str)
+{
+    wchar_t *wideStr = NULL;
+
+    // With a length of -1, the count includes the terminating null character
+    int numWideChars = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, str, -1, NULL, 0);
+
+    if (numWideChars <= 0)
+        return NULL;
+
+    if ((wideStr = (wchar_t *)malloc((size_t)numWideChars * sizeof(wchar_t))) == NULL)
+        return NULL;
+
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, str, -1, wideStr, numWideChars) != numWideChars)
+    {
+        free(wideStr);
+        return NULL;
+    }
+
+    return wideStr;
+}
+#endif
+
+/********************************************************************
+ _gp_OpenFile()
+
+ Opens the file named by fileName in the given fopen() mode and returns
+ it, or NULL if it cannot be opened.
+
+ On Windows, when the library flag LIBRARYFLAGS_UTF8_FILE_NAMES is set,
+ the fileName is converted from UTF-8 and the file is opened with
+ _wfopen(), and a fileName that is not valid UTF-8 cannot be opened.
+ Otherwise, the file is opened with fopen().
+
+ If pOpenedWithWideName is not NULL, then it receives TRUE if the file
+ was opened with _wfopen() and FALSE otherwise, for _gp_RemoveFile().
+ ********************************************************************/
+
+FILE *_gp_OpenFile(char const *fileName, char const *mode, int *pOpenedWithWideName)
+{
+    if (pOpenedWithWideName != NULL)
+        (*pOpenedWithWideName) = FALSE;
+
+    if (fileName == NULL || mode == NULL)
+        return NULL;
+
+#ifdef WINDOWS
+    if (gp_GetLibraryFlags() & LIBRARYFLAGS_UTF8_FILE_NAMES)
+    {
+        FILE *theFile = NULL;
+        wchar_t wideMode[8];
+        wchar_t *wideFileName = NULL;
+        size_t modeLength = strlen(mode);
+
+        if (modeLength >= sizeof(wideMode) / sizeof(wideMode[0]))
+            return NULL;
+
+        // The modes are ASCII, so each character widens to itself
+        for (size_t i = 0; i <= modeLength; i++)
+            wideMode[i] = (wchar_t)(unsigned char)mode[i];
+
+        if ((wideFileName = _gp_WidenUtf8String(fileName)) == NULL)
+            return NULL;
+
+        theFile = _wfopen(wideFileName, wideMode);
+        free(wideFileName);
+
+        if (theFile != NULL && pOpenedWithWideName != NULL)
+            (*pOpenedWithWideName) = TRUE;
+
+        return theFile;
+    }
+#endif
+
+    return fopen(fileName, mode);
+}
+
+/********************************************************************
+ _gp_RemoveFile()
+
+ Removes the file named by fileName, the way it was opened: with
+ _wremove() on the name converted from UTF-8 if openedWithWideName is
+ TRUE, which _gp_OpenFile() only reports on Windows, and with remove()
+ otherwise. The library flags are not consulted, since they may have
+ changed after the file was opened.
+
+ Returns OK if the file was removed, NOTOK otherwise.
+ ********************************************************************/
+
+int _gp_RemoveFile(char const *fileName, int openedWithWideName)
+{
+    if (fileName == NULL)
+        return NOTOK;
+
+#ifdef WINDOWS
+    if (openedWithWideName)
+    {
+        int Result = NOTOK;
+        wchar_t *wideFileName = _gp_WidenUtf8String(fileName);
+
+        if (wideFileName != NULL)
+        {
+            Result = _wremove(wideFileName) == 0 ? OK : NOTOK;
+            free(wideFileName);
+        }
+
+        return Result;
+    }
+#else
+    (void)openedWithWideName;
+#endif
+
+    return remove(fileName) == 0 ? OK : NOTOK;
 }
 
 void gp_Message(const char *message, ...)

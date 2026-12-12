@@ -6,6 +6,9 @@ See the LICENSE.TXT file for licensing information.
 
 #include "strOrFile.h"
 
+// For _gp_OpenFile() and _gp_RemoveFile()
+#include "../lowLevelUtils/apiutils.private.h"
+
 char *_sf_DuplicateString(char const *const str);
 int _sf_ShouldRemoveFailedOutputFile(strOrFileP theStrOrFile);
 int _sf_RemoveFailedOutputFile(strOrFileP theStrOrFile);
@@ -48,7 +51,7 @@ int _sf_RemoveFailedOutputFile(strOrFileP theStrOrFile)
     if (!_sf_ShouldRemoveFailedOutputFile(theStrOrFile))
         return OK;
 
-    return remove(theStrOrFile->fileName) == 0 ? OK : NOTOK;
+    return _gp_RemoveFile(theStrOrFile->fileName, theStrOrFile->openedWithWideName);
 }
 
 /********************************************************************
@@ -101,7 +104,7 @@ strOrFileP sf_NewInputContainer(char const *const inputStr, char const *const fi
                 theStrOrFile->fileName = _sf_DuplicateString(fileName);
 
                 if (theStrOrFile->fileName == NULL ||
-                    (theStrOrFile->pFile = fopen(fileName, READTEXT)) == NULL)
+                    (theStrOrFile->pFile = _gp_OpenFile(fileName, READTEXT, &theStrOrFile->openedWithWideName)) == NULL)
                 {
                     char cwd[MAXLINE + 1];
                     if (getcwd(cwd, MAXLINE) != NULL)
@@ -209,7 +212,7 @@ strOrFileP sf_NewOutputContainer(char **pOutputStr, char const *const fileName)
                 theStrOrFile->fileName = _sf_DuplicateString(fileName);
 
                 if (theStrOrFile->fileName == NULL ||
-                    (theStrOrFile->pFile = fopen(fileName, WRITETEXT)) == NULL)
+                    (theStrOrFile->pFile = _gp_OpenFile(fileName, WRITETEXT, &theStrOrFile->openedWithWideName)) == NULL)
                 {
                     char cwd[MAXLINE + 1];
                     if (getcwd(cwd, MAXLINE) != NULL)

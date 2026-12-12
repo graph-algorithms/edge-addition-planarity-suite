@@ -82,6 +82,8 @@ int runTestMain(int argc, char *argv[])
         retVal = NOTOK;
     else if (runFileIteratorsTests() != OK)
         retVal = NOTOK;
+    else if (runFileNameTests() != OK)
+        retVal = NOTOK;
     else if (runLoopEdgeTests() != OK)
         retVal = NOTOK;
     else if (runParallelEdgeTests() != OK)
