@@ -27,6 +27,9 @@ extern "C"
         FILE *pFile;
         char *fileName;
         char const *fileMode;
+        // Whether pFile was opened by a wide character file name (see
+        // _gp_OpenFile()), so that a failed output file is removed the same way.
+        int openedWithWideName;
         int containerType;
         // Sticky input read-error state; normal EOF does not set this flag.
         int inputErrorFlag;
