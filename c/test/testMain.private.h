@@ -26,6 +26,7 @@ extern "C"
     extern int runGraphTransformationTests(void);         /* test/graphLib/io/testGraphTransformations.c */
     extern int runIOErrorTests(void);                     /* test/graphLib/io/testIOErrors.c */
     extern int runSparse6Tests(void);                     /* test/graphLib/io/testSparse6.c */
+    extern int runStrBufTests(void);                      /* test/graphLib/io/testStrBuf.c */
     extern int runTestAllGraphsTests(void);               /* test/systemVerification/testAllGraphs.c */
     extern int runRandomGraphsTests(void);                /* test/systemVerification/testRandomGraphs.c */
     extern int runSpecificGraphTests(void);               /* test/systemVerification/testSpecificGraphs.c */

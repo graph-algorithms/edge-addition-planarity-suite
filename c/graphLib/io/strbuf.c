@@ -85,20 +85,22 @@ void sb_ClearBuf(strBufP theStrBuf)
  sb_Copy()
  Receives strBuf pointers for a destination and source.
  Ensures that the destination has the capacity of the source.
- Copies the source string content into the destination, and sets the
- size correctly.
- Returns OK for success, NOTOK on param or memory allocation error.
+ Copies the source string content into the destination, sets the
+ size correctly, and sets the read position to 0.
+ Returns OK for success, NOTOK on param or memory allocation error, in
+ which case the destination is not changed.
  ********************************************************************/
 int sb_Copy(strBufP strBufDst, strBufP strBufSrc)
 {
     char *tempBuf;
-    strBufP newStrBuf = sb_Duplicate(strBufSrc);
+    strBufP newStrBuf = NULL;
 
-    if (strBufDst == NULL || strBufSrc == NULL || newStrBuf == NULL)
-    {
-        sb_Free(&newStrBuf);
+    if (strBufDst == NULL || strBufSrc == NULL)
         return NOTOK;
-    }
+
+    newStrBuf = sb_Duplicate(strBufSrc);
+    if (newStrBuf == NULL)
+        return NOTOK;
 
     tempBuf = strBufDst->buf;
     strBufDst->buf = newStrBuf->buf;
@@ -108,6 +110,7 @@ int sb_Copy(strBufP strBufDst, strBufP strBufSrc)
 
     strBufDst->size = strBufSrc->size;
     strBufDst->capacity = strBufSrc->capacity;
+    strBufDst->readPos = 0;
 
     return OK;
 }
@@ -118,12 +121,16 @@ int sb_Copy(strBufP strBufDst, strBufP strBufSrc)
  same capacity, and initially clears it. If the received strBuf has
  a non-empty string, then it is copied into the duplicate, and
  the duplicates size is set correctly.
- Returns the duplicate, or NULL on memory allocation error.
+ Returns the duplicate, or NULL on param or memory allocation error.
  ********************************************************************/
 strBufP sb_Duplicate(strBufP theStrBuf)
 {
-    strBufP newStrBuf = sb_New(theStrBuf->capacity);
+    strBufP newStrBuf = NULL;
 
+    if (theStrBuf == NULL)
+        return NULL;
+
+    newStrBuf = sb_New(theStrBuf->capacity);
     if (newStrBuf == NULL)
         return NULL;
 

@@ -127,6 +127,7 @@ planarity_SOURCES = \
 	c/test/graphLib/io/testGraphTransformations.c \
 	c/test/graphLib/io/testIOErrors.c \
 	c/test/graphLib/io/testSparse6.c \
+	c/test/graphLib/io/testStrBuf.c \
 	c/test/systemVerification/testAllGraphs.c \
 	c/test/systemVerification/testRandomGraphs.c \
 	c/test/systemVerification/testSpecificGraphs.c
