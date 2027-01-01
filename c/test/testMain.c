@@ -100,6 +100,8 @@ int runTestMain(int argc, char *argv[])
         retVal = NOTOK;
     else if (runSparse6Tests() != OK)
         retVal = NOTOK;
+    else if (runStrBufTests() != OK)
+        retVal = NOTOK;
 
     /* System Verification Tests */
     else if (runTestAllGraphsTests() != OK)
